@@ -2,7 +2,7 @@ import numpy as np
 import pygame
 dampning = 0.2
 del_t = .01
-dim = (800, 800)
+dim = (200, 200)
 FPS = 60
 
 wells = []
@@ -55,10 +55,11 @@ def calculate_acceleration_vector(x, y, well):
 
 #Main pygame loop
 pygame.init()
-screen = pygame.display.set_mode(dim)
+screen = pygame.display.set_mode(dim, pygame.SCALED)
 clock = pygame.time.Clock()
 running = True
 state_has_changed = False
+pixel_colors = None
 
 while running:
     # poll for events
@@ -88,43 +89,48 @@ while running:
                 x, y = event.pos
                 wells.append((x, y))
                 print(f"Well added at X: {x}, Y: {y}")
-                state_has_changed = True
+                if len(wells) > 1:
+                    state_has_changed = True
+                
 
-    pixel_colors = None
     if state_has_changed:
         pixel_colors = calculate_pixel_colors(dim, wells)
         state_has_changed = False
 
     # fill the screen with a color to wipe away anything from last frame
-    screen.fill("white")
+    
+
+    # RENDER YOUR GAME HERE
     if pixel_colors != None:
         for x in range(dim[0]):
             for y in range(dim[1]):
                 color_index = pixel_colors[x][y]
                 if color_index == -1:
-                    screen.set_at(x, y, (255, 255, 255))  # White for no collision
+                    screen.set_at((x, y), (255, 255, 255))  # White for no collision
                 elif color_index == 0:
-                    screen.set_at(x, y, (255, 0, 0))  # Red for collision
+                    screen.set_at((x, y), (255, 0, 0))  # Red for collision
                 elif color_index == 1:
-                    screen.set_at(x, y, (0, 255, 0))  # Green for collision
+                    screen.set_at((x, y), (0, 255, 0))  # Green for collision
                 elif color_index == 2:
-                    screen.set_at(x, y, (0, 0, 255))  # Blue for collision
+                    screen.set_at((x, y), (0, 0, 255))  # Blue for collision
                 elif color_index == 3:
-                    screen.set_at(x, y, (255, 255, 0))  # Yellow for collision
+                    screen.set_at((x, y), (255, 255, 0))  # Yellow for collision
                 elif color_index == 4:
-                    screen.set_at(x, y, (128, 0, 128))  # Purple for collision
+                    screen.set_at((x, y), (128, 0, 128))  # Purple for collision
                 elif color_index == 5:
-                    screen.set_at(x, y, (255, 165, 0))  # Orange for collision
+                    screen.set_at((x, y), (255, 165, 0))  # Orange for collision
                 elif color_index == 6:
-                    screen.set_at(x, y, (255, 192, 203))  # Pink for collision
+                    screen.set_at((x, y), (255, 192, 203))  # Pink for collision
                 elif color_index == 7:
-                    screen.set_at(x, y, (0, 255, 255))  # Cyan for collision
+                    screen.set_at((x, y), (0, 255, 255))  # Cyan for collision
                 else:
-                    screen.set_at(x, y, (128, 128, 128))  # Gray for other collision
+                    screen.set_at((x, y), (128, 128, 128))  # Gray for other collision
+    else:
+        screen.fill("white")
 
-    # RENDER YOUR GAME HERE
+    
     if ball_pos != None:
-        pygame.draw.circle(screen, "red", ball_pos, 5)
+        pygame.draw.circle(screen, "white", ball_pos, 5)
 
         for i in range(int((1/FPS)/del_t)):
             ball_pos = (ball_pos[0] + ball_vel[0] * del_t, ball_pos[1] + ball_vel[1] * del_t)
