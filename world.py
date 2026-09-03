@@ -1,5 +1,9 @@
+from turtle import width
+
 import numpy as np
 import pygame
+from numba import njit
+
 dampning = 0.2
 del_t = .01
 dim = (200, 200)
@@ -9,42 +13,55 @@ wells = []
 ball_pos = None
 ball_vel = (0, 0)
 
-
+@njit
 def calculate_pixel_colors(dimensions, wells):
-    pixel_colors = [[]]
+    pixel_colors = np.empty((dim[0], dim[1]), dtype=np.int16)
+
     for x in range(dimensions[0]):
         for y in range(dimensions[1]):
-            pixel_colors[-1].append(calculate_collision(x, y, wells))
-        pixel_colors.append([])
+            pixel_colors[x, y] = calculate_collision(x, y, wells)
+    
     return pixel_colors
 
 
 
 ##logic
+@njit
 def calculate_collision(x, y, wells):
     ball_pos = (x, y)
     ball_vel = (0, 0)
+    
+    i = 0
 
     while True:
+        if  i >= 1000:
+            return -1
+        i += 1
         ball_pos = (ball_pos[0] + ball_vel[0] * del_t, ball_pos[1] + ball_vel[1] * del_t)
-        accel_total = calculate_acceleration_total(ball_pos[0], ball_pos[1], wells)
+
+        for j in range(len(wells)):
+                    well = wells[j]
         
+                    if np.hypot(ball_pos[0] - well[0], ball_pos[1] - well[1]) < 10:
+                        return j
+
+        accel_total = calculate_acceleration_total(ball_pos[0], ball_pos[1], wells)
         ball_vel = (ball_vel[0] + accel_total[0] * del_t, ball_vel[1] + accel_total[1] * del_t)
-            
-        for well in wells:
-            if np.hypot(ball_pos[0] - well[0], ball_pos[1] - well[1]) < 10: 
-                print(f"({x}, {y}) done")
-                return wells.index(well)
-    
+
+
+@njit
 def calculate_acceleration_total(x, y, wells):
     accel_total = np.array([0.0, 0.0])
     for well in wells:
             accel_total += calculate_acceleration_vector(x, y, well)
     return accel_total * (1 - dampning)
 
+@njit
 def calculate_acceleration_vector(x, y, well):
     C = 10000000
     r = np.hypot(x - well[0], y - well[1])
+    if r == 0:
+        return np.array([0.0, 0.0])
     accel_mag = C/(r*r)
     rad = np.arctan2(y - well[1], x - well[0])
     x_accel = accel_mag * np.cos(rad)
@@ -94,14 +111,15 @@ while running:
                 
 
     if state_has_changed:
-        pixel_colors = calculate_pixel_colors(dim, wells)
+        well_array = np.asarray(wells, dtype=np.float64).reshape(-1, 2)
+        pixel_colors = calculate_pixel_colors(dim, well_array)
         state_has_changed = False
 
     # fill the screen with a color to wipe away anything from last frame
     
 
     # RENDER YOUR GAME HERE
-    if pixel_colors != None:
+    if pixel_colors is not None:
         for x in range(dim[0]):
             for y in range(dim[1]):
                 color_index = pixel_colors[x][y]
